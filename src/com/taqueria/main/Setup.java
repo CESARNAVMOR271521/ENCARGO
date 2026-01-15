@@ -16,9 +16,9 @@ public class Setup {
             checkOrInsert(conn, "roles", "id_rol", "nombre", "Admin");
             checkOrInsert(conn, "roles", "id_rol", "nombre", "Mesero");
 
-            // 2. Metodos Pago
-            checkOrInsert(conn, "metodos_pago", "id_metodo", "metodo", "Efectivo");
-            checkOrInsert(conn, "metodos_pago", "id_metodo", "metodo", "Tarjeta");
+            // 2. Metodos Pago (CORRECTED COLUMN NAME 'metodo' -> 'nombre')
+            checkOrInsert(conn, "metodos_pago", "id_metodo", "nombre", "Efectivo");
+            checkOrInsert(conn, "metodos_pago", "id_metodo", "nombre", "Tarjeta");
 
             // 3. Categorias Default
             checkOrInsert(conn, "categorias", "id_categoria", "nombre", "Tacos");

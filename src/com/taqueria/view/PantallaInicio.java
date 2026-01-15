@@ -12,11 +12,15 @@ public class PantallaInicio {
     private CardLayout cardLayout;
     private JPanel panelContenedor;
 
+    // Panels
     private VentasPanel ventasPanel;
     private DashboardPanel dashboardPanel;
 
+    // Buttons
     private JButton btnDash, btnProductos, btnEmpleado, btnClientes, btnVenta, btnCategorias, btnConfiguracion;
-    private final Color BG_DARK = new Color(0, 0, 0); // Pure Black
+
+    // Colors
+    private final Color BG_DARK = new Color(0, 0, 0);
     private final Color BG_PANEL = new Color(20, 20, 20);
     private final Color ACCENT_ORANGE = new Color(255, 140, 0);
 
@@ -33,7 +37,7 @@ public class PantallaInicio {
         frmPrimeraPrueba.setUndecorated(true);
         frmPrimeraPrueba.setBounds(100, 100, 1280, 720);
         frmPrimeraPrueba.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frmPrimeraPrueba.setExtendedState(JFrame.MAXIMIZED_BOTH);
+        frmPrimeraPrueba.setExtendedState(JFrame.MAXIMIZED_BOTH); // Start Maximized
         frmPrimeraPrueba.setLayout(new BorderLayout());
         frmPrimeraPrueba.getContentPane().setBackground(BG_DARK);
 
@@ -52,18 +56,32 @@ public class PantallaInicio {
         });
         barraMovimiento.addMouseMotionListener(new MouseMotionAdapter() {
             public void mouseDragged(MouseEvent e) {
-                Point p = e.getLocationOnScreen();
-                frmPrimeraPrueba.setLocation(p.x - pos[0].x, p.y - pos[0].y);
+                // Only allow drag if not maximized (optional, simplified here)
+                if (frmPrimeraPrueba.getExtendedState() != JFrame.MAXIMIZED_BOTH) {
+                    Point p = e.getLocationOnScreen();
+                    frmPrimeraPrueba.setLocation(p.x - pos[0].x, p.y - pos[0].y);
+                }
             }
         });
+
+        JPanel pnlWinControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        pnlWinControls.setOpaque(false);
+
+        JButton btnMin = new JButton("—"); // Em dash or underscore
+        btnMin.setPreferredSize(new Dimension(50, 30));
+        styleBtnTitle(btnMin);
+        btnMin.addActionListener(e -> frmPrimeraPrueba.setState(Frame.ICONIFIED));
 
         JButton btnCerrar = new JButton("✕");
         btnCerrar.setPreferredSize(new Dimension(50, 30));
         styleBtnTitle(btnCerrar);
         btnCerrar.addActionListener(e -> System.exit(0));
 
+        pnlWinControls.add(btnMin);
+        pnlWinControls.add(btnCerrar);
+
         barraSuperior.add(barraMovimiento, BorderLayout.CENTER);
-        barraSuperior.add(btnCerrar, BorderLayout.EAST);
+        barraSuperior.add(pnlWinControls, BorderLayout.EAST);
         frmPrimeraPrueba.add(barraSuperior, BorderLayout.NORTH);
 
         // --- SIDEBAR ---
@@ -107,7 +125,7 @@ public class PantallaInicio {
 
         frmPrimeraPrueba.add(panelContenedor, BorderLayout.CENTER);
 
-        // Listeners
+        // Listeners for Buttons
         btnDash.addActionListener(e -> showCard("INICIO", btnDash));
         btnVenta.addActionListener(e -> {
             showCard("VENTA", btnVenta);
@@ -166,6 +184,7 @@ public class PantallaInicio {
         b.setBackground(BG_PANEL);
         b.setBorder(null);
         b.setFocusPainted(false);
+        b.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     private void marcarBoton(JButton btn) {

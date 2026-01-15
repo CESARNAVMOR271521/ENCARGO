@@ -11,6 +11,10 @@ public class EmpleadoPanel extends JPanel {
     private JTable tabla;
     private DefaultTableModel model;
 
+    // Bottom Form
+    private JTextField txtUsuario, txtRol;
+    private JLabel lblId, lblActivo;
+
     private final Color BG_MAIN = Color.BLACK;
     private final Color ACCENT_ORANGE = new Color(255, 140, 0);
     private final Color TABLE_HEADER_BG = ACCENT_ORANGE;
@@ -22,11 +26,13 @@ public class EmpleadoPanel extends JPanel {
         setBackground(BG_MAIN);
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
+        // HEADER
         JLabel lblTitulo = new JLabel("GESTIÓN DE EMPLEADOS");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 24));
         lblTitulo.setForeground(ACCENT_ORANGE);
         add(lblTitulo, BorderLayout.NORTH);
 
+        // TABLE
         model = new DefaultTableModel(new String[] { "ID", "Usuario", "Rol", "Activo" }, 0) {
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -35,23 +41,70 @@ public class EmpleadoPanel extends JPanel {
         tabla = new JTable(model);
         styleTable(tabla);
 
+        tabla.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting())
+                cargarFormulario();
+        });
+
         add(new JScrollPane(tabla), BorderLayout.CENTER);
 
-        JPanel pnlBtns = new JPanel();
+        // FORM
+        JPanel pnlForm = new JPanel(new BorderLayout());
+        pnlForm.setBackground(BG_MAIN);
+        pnlForm.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder(ACCENT_ORANGE),
+                "Datos de Empleado", 0, 0, new Font("Segoe UI", Font.BOLD, 14), ACCENT_ORANGE));
+
+        JPanel pnlInputs = new JPanel(new GridLayout(1, 8, 10, 10));
+        pnlInputs.setBackground(BG_MAIN);
+        pnlInputs.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        lblId = new JLabel("-");
+        lblId.setForeground(Color.GRAY);
+        txtUsuario = new JTextField();
+        txtRol = new JTextField();
+        lblActivo = new JLabel("-");
+        lblActivo.setForeground(Color.WHITE);
+
+        addInput(pnlInputs, "ID:", lblId);
+        addInput(pnlInputs, "Usuario:", txtUsuario);
+        addInput(pnlInputs, "Rol:", txtRol);
+        addInput(pnlInputs, "Estado:", lblActivo);
+
+        JPanel pnlBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pnlBtns.setBackground(BG_MAIN);
-        JButton btnAdd = new JButton("Nuevo Empleado");
+
+        JButton btnSave = new JButton("Guardar / Actualizar");
         JButton btnToggle = new JButton("Activar/Desactivar");
+        JButton btnClear = new JButton("Limpiar");
 
-        styleBtn(btnAdd);
+        styleBtn(btnSave);
         styleBtn(btnToggle);
+        styleBtn(btnClear);
 
-        btnAdd.addActionListener(e -> nuevo());
+        btnSave.setIcon(loadIcon("Agregar.png"));
+        btnClear.setIcon(loadIcon("limpiar.png"));
+
+        btnSave.addActionListener(e -> guardar());
         btnToggle.addActionListener(e -> toggleActivo());
+        btnClear.addActionListener(e -> limpiar());
 
-        pnlBtns.add(btnAdd);
+        pnlBtns.add(btnClear);
         pnlBtns.add(btnToggle);
-        add(pnlBtns, BorderLayout.SOUTH);
+        pnlBtns.add(btnSave);
+
+        pnlForm.add(pnlInputs, BorderLayout.CENTER);
+        pnlForm.add(pnlBtns, BorderLayout.SOUTH);
+        pnlForm.setPreferredSize(new Dimension(0, 120));
+
+        add(pnlForm, BorderLayout.SOUTH);
         cargar();
+    }
+
+    private void addInput(JPanel p, String l, JComponent c) {
+        JLabel fl = new JLabel(l);
+        fl.setForeground(Color.WHITE);
+        p.add(fl);
+        p.add(c);
     }
 
     private void styleTable(JTable t) {
@@ -61,7 +114,6 @@ public class EmpleadoPanel extends JPanel {
         t.setSelectionForeground(Color.BLACK);
         t.setRowHeight(30);
         t.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-
         JTableHeader h = t.getTableHeader();
         h.setBackground(TABLE_HEADER_BG);
         h.setForeground(Color.WHITE);
@@ -73,7 +125,6 @@ public class EmpleadoPanel extends JPanel {
         b.setForeground(Color.WHITE);
         b.setFont(new Font("Segoe UI", Font.BOLD, 14));
         b.setFocusPainted(false);
-        b.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     private void cargar() {
@@ -85,9 +136,7 @@ public class EmpleadoPanel extends JPanel {
                 ResultSet rs = stmt.executeQuery(sql)) {
             while (rs.next()) {
                 model.addRow(new Object[] {
-                        rs.getInt("id_usuario"),
-                        rs.getString("usuario"),
-                        rs.getString("rol"),
+                        rs.getInt("id_usuario"), rs.getString("usuario"), rs.getString("rol"),
                         rs.getBoolean("activo") ? "Sí" : "No"
                 });
             }
@@ -96,76 +145,107 @@ public class EmpleadoPanel extends JPanel {
         }
     }
 
-    private void nuevo() {
-        JTextField txtUser = new JTextField();
-        JTextField txtRol = new JTextField(); // Changed to Text Field
+    private void cargarFormulario() {
+        int row = tabla.getSelectedRow();
+        if (row >= 0) {
+            lblId.setText(String.valueOf(model.getValueAt(row, 0)));
+            txtUsuario.setText((String) model.getValueAt(row, 1));
+            txtRol.setText((String) model.getValueAt(row, 2));
+            lblActivo.setText((String) model.getValueAt(row, 3));
+        }
+    }
 
-        Object[] msg = {
-                "Usuario:", txtUser,
-                "Rol (ej. Mesero, Taquero):", txtRol
-        };
+    private void limpiar() {
+        tabla.clearSelection();
+        lblId.setText("-");
+        txtUsuario.setText("");
+        txtRol.setText("");
+        lblActivo.setText("-");
+    }
 
-        if (JOptionPane.showConfirmDialog(this, msg, "Nuevo Empleado",
-                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            String rolName = txtRol.getText().trim();
-            String userName = txtUser.getText().trim();
+    private void guardar() {
+        String idStr = lblId.getText();
+        String rolName = txtRol.getText().trim();
+        String userName = txtUsuario.getText().trim();
 
-            if (rolName.isEmpty() || userName.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Campos vacíos.");
-                return;
+        if (rolName.isEmpty() || userName.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Campos vacíos.");
+            return;
+        }
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            // Get/Create Role first
+            int idRol = -1;
+            PreparedStatement psCheck = conn.prepareStatement("SELECT id_rol FROM roles WHERE nombre = ?");
+            psCheck.setString(1, rolName);
+            ResultSet rs = psCheck.executeQuery();
+            if (rs.next()) {
+                idRol = rs.getInt(1);
+            } else {
+                PreparedStatement psInsRol = conn.prepareStatement("INSERT INTO roles (nombre) VALUES (?)",
+                        Statement.RETURN_GENERATED_KEYS);
+                psInsRol.setString(1, rolName);
+                psInsRol.executeUpdate();
+                ResultSet rsKey = psInsRol.getGeneratedKeys();
+                if (rsKey.next())
+                    idRol = rsKey.getInt(1);
             }
 
-            try (Connection conn = DatabaseConnection.getConnection()) {
-                // 1. Get or Create ID ROL
-                int idRol = -1;
-                PreparedStatement psCheck = conn.prepareStatement("SELECT id_rol FROM roles WHERE nombre = ?");
-                psCheck.setString(1, rolName);
-                ResultSet rs = psCheck.executeQuery();
-                if (rs.next()) {
-                    idRol = rs.getInt(1);
-                } else {
-                    PreparedStatement psInsRol = conn.prepareStatement("INSERT INTO roles (nombre) VALUES (?)",
-                            Statement.RETURN_GENERATED_KEYS);
-                    psInsRol.setString(1, rolName);
-                    psInsRol.executeUpdate();
-                    ResultSet rsKey = psInsRol.getGeneratedKeys();
-                    if (rsKey.next())
-                        idRol = rsKey.getInt(1);
-                }
-
-                // 2. Insert User
+            if (!idStr.equals("-")) {
+                PreparedStatement pstmt = conn
+                        .prepareStatement("UPDATE usuarios SET usuario=?, nombre=?, id_rol=? WHERE id_usuario=?");
+                pstmt.setString(1, userName);
+                pstmt.setString(2, userName); // Name = User
+                pstmt.setInt(3, idRol);
+                pstmt.setInt(4, Integer.parseInt(idStr));
+                pstmt.executeUpdate();
+            } else {
                 PreparedStatement pstmt = conn.prepareStatement(
                         "INSERT INTO usuarios (nombre, usuario, password, id_rol, activo) VALUES (?, ?, ?, ?, 1)");
-                pstmt.setString(1, userName); // Name = User
-                pstmt.setString(2, userName); // User = User
+                pstmt.setString(1, userName);
+                pstmt.setString(2, userName);
                 pstmt.setString(3, "1234");
                 pstmt.setInt(4, idRol);
                 pstmt.executeUpdate();
-                cargar();
-
-            } catch (Exception e) {
-                e.printStackTrace();
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
             }
+            cargar();
+            limpiar();
+            JOptionPane.showMessageDialog(this, "Guardado correctamente.");
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
         }
     }
 
     private void toggleActivo() {
-        int row = tabla.getSelectedRow();
-        if (row >= 0) {
-            int id = (int) model.getValueAt(row, 0);
-            String current = (String) model.getValueAt(row, 3);
-            boolean estado = current.equals("Sí");
+        String idStr = lblId.getText();
+        if (!idStr.equals("-")) {
+            boolean estado = lblActivo.getText().equals("Sí");
             try (Connection conn = DatabaseConnection.getConnection();
                     PreparedStatement pstmt = conn
                             .prepareStatement("UPDATE usuarios SET activo = ? WHERE id_usuario = ?")) {
                 pstmt.setInt(1, estado ? 0 : 1);
-                pstmt.setInt(2, id);
+                pstmt.setInt(2, Integer.parseInt(idStr));
                 pstmt.executeUpdate();
                 cargar();
+                limpiar();
             } catch (Exception e) {
                 e.printStackTrace();
             }
         }
+    }
+
+    private Icon loadIcon(String name) {
+        try {
+            java.net.URL url = getClass().getResource("/img/" + name);
+            if (url == null)
+                url = new java.io.File("src/img/" + name).toURI().toURL();
+            if (url != null) {
+                return new ImageIcon(new ImageIcon(url).getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH));
+            }
+        } catch (Exception e) {
+        }
+        return null;
     }
 }

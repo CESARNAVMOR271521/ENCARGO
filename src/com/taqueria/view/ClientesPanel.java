@@ -11,6 +11,10 @@ public class ClientesPanel extends JPanel {
     private JTable tabla;
     private DefaultTableModel model;
 
+    // Bottom Form
+    private JTextField txtNombre, txtTelefono;
+    private JLabel lblId;
+
     private final Color BG_MAIN = Color.BLACK;
     private final Color ACCENT_ORANGE = new Color(255, 140, 0);
     private final Color TABLE_HEADER_BG = ACCENT_ORANGE;
@@ -22,11 +26,13 @@ public class ClientesPanel extends JPanel {
         setBackground(BG_MAIN);
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
+        // HEADER
         JLabel lblTitulo = new JLabel("GESTIÓN DE CLIENTES");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 24));
         lblTitulo.setForeground(ACCENT_ORANGE);
         add(lblTitulo, BorderLayout.NORTH);
 
+        // TABLE
         model = new DefaultTableModel(new String[] { "ID", "Nombre", "Teléfono" }, 0) {
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -34,28 +40,69 @@ public class ClientesPanel extends JPanel {
         };
         tabla = new JTable(model);
         styleTable(tabla);
+
+        tabla.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting())
+                cargarFormulario();
+        });
+
         add(new JScrollPane(tabla), BorderLayout.CENTER);
 
-        JPanel pnlBtns = new JPanel();
+        // FORM
+        JPanel pnlForm = new JPanel(new BorderLayout());
+        pnlForm.setBackground(BG_MAIN);
+        pnlForm.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder(ACCENT_ORANGE),
+                "Datos del Cliente", 0, 0, new Font("Segoe UI", Font.BOLD, 14), ACCENT_ORANGE));
+
+        JPanel pnlInputs = new JPanel(new GridLayout(1, 6, 10, 10));
+        pnlInputs.setBackground(BG_MAIN);
+        pnlInputs.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        lblId = new JLabel("-");
+        lblId.setForeground(Color.GRAY);
+        txtNombre = new JTextField();
+        txtTelefono = new JTextField();
+
+        addInput(pnlInputs, "ID:", lblId);
+        addInput(pnlInputs, "Nombre:", txtNombre);
+        addInput(pnlInputs, "Teléfono:", txtTelefono);
+
+        JPanel pnlBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pnlBtns.setBackground(BG_MAIN);
 
-        JButton btnAdd = new JButton("Nuevo");
-        JButton btnEdit = new JButton("Editar");
+        JButton btnSave = new JButton("Guardar / Actualizar");
         JButton btnDel = new JButton("Eliminar");
+        JButton btnClear = new JButton("Limpiar");
 
-        styleBtn(btnAdd);
-        styleBtn(btnEdit);
+        styleBtn(btnSave);
         styleBtn(btnDel);
+        styleBtn(btnClear);
 
-        btnAdd.addActionListener(e -> nuevo());
-        btnEdit.addActionListener(e -> editar());
+        btnSave.setIcon(loadIcon("Agregar.png"));
+        btnDel.setIcon(loadIcon("eliminar.png"));
+        btnClear.setIcon(loadIcon("limpiar.png"));
+
+        btnSave.addActionListener(e -> guardar());
         btnDel.addActionListener(e -> eliminar());
+        btnClear.addActionListener(e -> limpiar());
 
-        pnlBtns.add(btnAdd);
-        pnlBtns.add(btnEdit);
+        pnlBtns.add(btnClear);
         pnlBtns.add(btnDel);
-        add(pnlBtns, BorderLayout.SOUTH);
+        pnlBtns.add(btnSave);
+
+        pnlForm.add(pnlInputs, BorderLayout.CENTER);
+        pnlForm.add(pnlBtns, BorderLayout.SOUTH);
+        pnlForm.setPreferredSize(new Dimension(0, 120));
+        add(pnlForm, BorderLayout.SOUTH);
+
         cargar();
+    }
+
+    private void addInput(JPanel p, String l, JComponent c) {
+        JLabel fl = new JLabel(l);
+        fl.setForeground(Color.WHITE);
+        p.add(fl);
+        p.add(c);
     }
 
     private void styleTable(JTable t) {
@@ -65,7 +112,6 @@ public class ClientesPanel extends JPanel {
         t.setSelectionForeground(Color.BLACK);
         t.setRowHeight(30);
         t.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-
         JTableHeader h = t.getTableHeader();
         h.setBackground(TABLE_HEADER_BG);
         h.setForeground(Color.WHITE);
@@ -77,7 +123,6 @@ public class ClientesPanel extends JPanel {
         b.setForeground(Color.WHITE);
         b.setFont(new Font("Segoe UI", Font.BOLD, 14));
         b.setFocusPainted(false);
-        b.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     private void cargar() {
@@ -94,72 +139,80 @@ public class ClientesPanel extends JPanel {
         }
     }
 
-    private void nuevo() {
-        JTextField txtNom = new JTextField();
-        JTextField txtTel = new JTextField();
-        Object[] msg = { "Nombre:", txtNom, "Teléfono:", txtTel };
-
-        if (JOptionPane.showConfirmDialog(this, msg, "Nuevo Cliente",
-                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-            try (Connection conn = DatabaseConnection.getConnection();
-                    PreparedStatement pstmt = conn
-                            .prepareStatement("INSERT INTO clientes (nombre, telefono) VALUES (?, ?)")) {
-                pstmt.setString(1, txtNom.getText());
-                pstmt.setString(2, txtTel.getText());
-                pstmt.executeUpdate();
-                cargar();
-            } catch (Exception e) {
-                e.printStackTrace();
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
-            }
+    private void cargarFormulario() {
+        int row = tabla.getSelectedRow();
+        if (row >= 0) {
+            lblId.setText(String.valueOf(model.getValueAt(row, 0)));
+            txtNombre.setText((String) model.getValueAt(row, 1));
+            txtTelefono.setText((String) model.getValueAt(row, 2));
         }
     }
 
-    private void editar() {
-        int row = tabla.getSelectedRow();
-        if (row >= 0) {
-            int id = (int) model.getValueAt(row, 0);
-            String oldNom = (String) model.getValueAt(row, 1);
-            String oldTel = (String) model.getValueAt(row, 2);
+    private void cleaning() {
+        limpiar();
+    }
 
-            JTextField txtNom = new JTextField(oldNom);
-            JTextField txtTel = new JTextField(oldTel);
-            Object[] msg = { "Nombre:", txtNom, "Teléfono:", txtTel };
+    private void limpiar() {
+        tabla.clearSelection();
+        lblId.setText("-");
+        txtNombre.setText("");
+        txtTelefono.setText("");
+    }
 
-            if (JOptionPane.showConfirmDialog(this, msg, "Editar Cliente",
-                    JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-                try (Connection conn = DatabaseConnection.getConnection();
-                        PreparedStatement pstmt = conn.prepareStatement(
-                                "UPDATE clientes SET nombre = ?, telefono = ? WHERE id_cliente = ?")) {
-                    pstmt.setString(1, txtNom.getText());
-                    pstmt.setString(2, txtTel.getText());
-                    pstmt.setInt(3, id);
-                    pstmt.executeUpdate();
-                    cargar();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+    private void guardar() {
+        String idStr = lblId.getText();
+        boolean isUpdate = !idStr.equals("-");
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            PreparedStatement pstmt;
+            if (isUpdate) {
+                pstmt = conn.prepareStatement("UPDATE clientes SET nombre=?, telefono=? WHERE id_cliente=?");
+                pstmt.setString(1, txtNombre.getText());
+                pstmt.setString(2, txtTelefono.getText());
+                pstmt.setInt(3, Integer.parseInt(idStr));
+            } else {
+                pstmt = conn.prepareStatement("INSERT INTO clientes (nombre, telefono) VALUES (?, ?)");
+                pstmt.setString(1, txtNombre.getText());
+                pstmt.setString(2, txtTelefono.getText());
             }
-        } else {
-            JOptionPane.showMessageDialog(this, "Selecciona un cliente.");
+            pstmt.executeUpdate();
+            cargar();
+            limpiar();
+            JOptionPane.showMessageDialog(this, "Guardado correctamente.");
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
         }
     }
 
     private void eliminar() {
-        int row = tabla.getSelectedRow();
-        if (row >= 0) {
-            int id = (int) model.getValueAt(row, 0);
+        String idStr = lblId.getText();
+        if (!idStr.equals("-")) {
             if (JOptionPane.showConfirmDialog(this, "¿Eliminar?", "Confirmar",
                     JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                 try (Connection conn = DatabaseConnection.getConnection();
                         PreparedStatement pstmt = conn.prepareStatement("DELETE FROM clientes WHERE id_cliente = ?")) {
-                    pstmt.setInt(1, id);
+                    pstmt.setInt(1, Integer.parseInt(idStr));
                     pstmt.executeUpdate();
                     cargar();
+                    limpiar();
                 } catch (Exception e) {
                     JOptionPane.showMessageDialog(this, "No se puede eliminar (Usado en ventas).");
                 }
             }
         }
+    }
+
+    private Icon loadIcon(String name) {
+        try {
+            java.net.URL url = getClass().getResource("/img/" + name);
+            if (url == null)
+                url = new java.io.File("src/img/" + name).toURI().toURL();
+            if (url != null) {
+                return new ImageIcon(new ImageIcon(url).getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH));
+            }
+        } catch (Exception e) {
+        }
+        return null;
     }
 }

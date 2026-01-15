@@ -11,6 +11,10 @@ public class CategoriasPanel extends JPanel {
     private JTable tabla;
     private DefaultTableModel model;
 
+    // Bottom Form
+    private JTextField txtNombre;
+    private JLabel lblId;
+
     private final Color BG_MAIN = Color.BLACK;
     private final Color ACCENT_ORANGE = new Color(255, 140, 0);
     private final Color TABLE_HEADER_BG = ACCENT_ORANGE;
@@ -22,11 +26,13 @@ public class CategoriasPanel extends JPanel {
         setBackground(BG_MAIN);
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
+        // HEADER
         JLabel lblTitulo = new JLabel("GESTIÓN DE CATEGORÍAS");
         lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 24));
         lblTitulo.setForeground(ACCENT_ORANGE);
         add(lblTitulo, BorderLayout.NORTH);
 
+        // TABLE
         model = new DefaultTableModel(new String[] { "ID", "Nombre" }, 0) {
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -34,27 +40,67 @@ public class CategoriasPanel extends JPanel {
         };
         tabla = new JTable(model);
         styleTable(tabla);
+
+        tabla.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting())
+                cargarFormulario();
+        });
+
         add(new JScrollPane(tabla), BorderLayout.CENTER);
 
-        JPanel pnlBtns = new JPanel();
+        // FORM
+        JPanel pnlForm = new JPanel(new BorderLayout());
+        pnlForm.setBackground(BG_MAIN);
+        pnlForm.setBorder(BorderFactory.createTitledBorder(BorderFactory.createLineBorder(ACCENT_ORANGE),
+                "Datos de Categoría", 0, 0, new Font("Segoe UI", Font.BOLD, 14), ACCENT_ORANGE));
+
+        JPanel pnlInputs = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 10));
+        pnlInputs.setBackground(BG_MAIN);
+
+        lblId = new JLabel("-");
+        lblId.setForeground(Color.GRAY);
+        txtNombre = new JTextField(20);
+
+        pnlInputs.add(new JLabel("ID:") {
+            {
+                setForeground(Color.WHITE);
+            }
+        });
+        pnlInputs.add(lblId);
+        pnlInputs.add(new JLabel("Nombre:") {
+            {
+                setForeground(Color.WHITE);
+            }
+        });
+        pnlInputs.add(txtNombre);
+
+        JPanel pnlBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         pnlBtns.setBackground(BG_MAIN);
 
-        JButton btnAdd = new JButton("Nueva");
-        JButton btnEdit = new JButton("Editar");
+        JButton btnSave = new JButton("Guardar / Actualizar");
         JButton btnDel = new JButton("Eliminar");
+        JButton btnClear = new JButton("Limpiar");
 
-        styleBtn(btnAdd);
-        styleBtn(btnEdit);
+        styleBtn(btnSave);
         styleBtn(btnDel);
+        styleBtn(btnClear);
 
-        btnAdd.addActionListener(e -> nuevaCat());
-        btnEdit.addActionListener(e -> editarCat());
-        btnDel.addActionListener(e -> eliminarCat());
+        btnSave.setIcon(loadIcon("Agregar.png"));
+        btnDel.setIcon(loadIcon("eliminar.png"));
+        btnClear.setIcon(loadIcon("limpiar.png"));
 
-        pnlBtns.add(btnAdd);
-        pnlBtns.add(btnEdit);
+        btnSave.addActionListener(e -> guardar());
+        btnDel.addActionListener(e -> eliminar());
+        btnClear.addActionListener(e -> limpiar());
+
+        pnlBtns.add(btnClear);
         pnlBtns.add(btnDel);
-        add(pnlBtns, BorderLayout.SOUTH);
+        pnlBtns.add(btnSave);
+
+        pnlForm.add(pnlInputs, BorderLayout.CENTER);
+        pnlForm.add(pnlBtns, BorderLayout.SOUTH);
+        pnlForm.setPreferredSize(new Dimension(0, 100));
+        add(pnlForm, BorderLayout.SOUTH);
 
         cargar();
     }
@@ -66,7 +112,6 @@ public class CategoriasPanel extends JPanel {
         t.setSelectionForeground(Color.BLACK);
         t.setRowHeight(30);
         t.setFont(new Font("Segoe UI", Font.PLAIN, 14));
-
         JTableHeader h = t.getTableHeader();
         h.setBackground(TABLE_HEADER_BG);
         h.setForeground(Color.WHITE);
@@ -78,7 +123,6 @@ public class CategoriasPanel extends JPanel {
         b.setForeground(Color.WHITE);
         b.setFont(new Font("Segoe UI", Font.BOLD, 14));
         b.setFocusPainted(false);
-        b.setCursor(new Cursor(Cursor.HAND_CURSOR));
     }
 
     private void cargar() {
@@ -94,60 +138,73 @@ public class CategoriasPanel extends JPanel {
         }
     }
 
-    private void nuevaCat() {
-        String nom = JOptionPane.showInputDialog(this, "Nombre Categoría:");
-        if (nom != null && !nom.isEmpty()) {
-            try (Connection conn = DatabaseConnection.getConnection();
-                    PreparedStatement pstmt = conn.prepareStatement("INSERT INTO categorias (nombre) VALUES (?)")) {
-                pstmt.setString(1, nom);
-                pstmt.executeUpdate();
-                cargar();
-            } catch (Exception e) {
-                e.printStackTrace();
-                JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
-            }
+    private void cargarFormulario() {
+        int row = tabla.getSelectedRow();
+        if (row >= 0) {
+            lblId.setText(String.valueOf(model.getValueAt(row, 0)));
+            txtNombre.setText((String) model.getValueAt(row, 1));
         }
     }
 
-    private void editarCat() {
-        int row = tabla.getSelectedRow();
-        if (row >= 0) {
-            int id = (int) model.getValueAt(row, 0);
-            String oldNom = (String) model.getValueAt(row, 1);
-            String newNom = JOptionPane.showInputDialog(this, "Nuevo Nombre:", oldNom);
-            if (newNom != null && !newNom.isEmpty()) {
-                try (Connection conn = DatabaseConnection.getConnection();
-                        PreparedStatement pstmt = conn
-                                .prepareStatement("UPDATE categorias SET nombre = ? WHERE id_categoria = ?")) {
-                    pstmt.setString(1, newNom);
-                    pstmt.setInt(2, id);
-                    pstmt.executeUpdate();
-                    cargar();
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+    private void limpiar() {
+        tabla.clearSelection();
+        lblId.setText("-");
+        txtNombre.setText("");
+    }
+
+    private void guardar() {
+        String idStr = lblId.getText();
+        boolean isUpdate = !idStr.equals("-");
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            PreparedStatement pstmt;
+            if (isUpdate) {
+                pstmt = conn.prepareStatement("UPDATE categorias SET nombre=? WHERE id_categoria=?");
+                pstmt.setString(1, txtNombre.getText());
+                pstmt.setInt(2, Integer.parseInt(idStr));
+            } else {
+                pstmt = conn.prepareStatement("INSERT INTO categorias (nombre) VALUES (?)");
+                pstmt.setString(1, txtNombre.getText());
             }
-        } else {
-            JOptionPane.showMessageDialog(this, "Selecciona una categoría.");
+            pstmt.executeUpdate();
+            cargar();
+            limpiar();
+            JOptionPane.showMessageDialog(this, "Guardado correctamente.");
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Error: " + e.getMessage());
         }
     }
 
-    private void eliminarCat() {
-        int row = tabla.getSelectedRow();
-        if (row >= 0) {
-            int id = (int) model.getValueAt(row, 0);
+    private void eliminar() {
+        String idStr = lblId.getText();
+        if (!idStr.equals("-")) {
             if (JOptionPane.showConfirmDialog(this, "¿Eliminar?", "Confirmar",
                     JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                 try (Connection conn = DatabaseConnection.getConnection();
                         PreparedStatement pstmt = conn
                                 .prepareStatement("DELETE FROM categorias WHERE id_categoria = ?")) {
-                    pstmt.setInt(1, id);
+                    pstmt.setInt(1, Integer.parseInt(idStr));
                     pstmt.executeUpdate();
                     cargar();
+                    limpiar();
                 } catch (Exception e) {
                     JOptionPane.showMessageDialog(this, "No se puede eliminar (Tiene productos).");
                 }
             }
         }
+    }
+
+    private Icon loadIcon(String name) {
+        try {
+            java.net.URL url = getClass().getResource("/img/" + name);
+            if (url == null)
+                url = new java.io.File("src/img/" + name).toURI().toURL();
+            if (url != null) {
+                return new ImageIcon(new ImageIcon(url).getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH));
+            }
+        } catch (Exception e) {
+        }
+        return null;
     }
 }
